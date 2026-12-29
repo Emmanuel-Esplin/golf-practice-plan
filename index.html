@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>12-week golf practice plan</title>
+<meta name="description" content="An interactive 12-week golf plan for beginners: weekly tasks, putting and chipping tests, a tempo trainer, a swing clock and a scorecard for your first round.">
+<meta name="theme-color" content="#17452f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#week">Skip to this week</a>
+<header class="top">
+  <div class="wrap">
+    <nav aria-label="Main"><a href="#week">This week</a><a href="#tools">Practice tools</a><a href="#round">Play a round</a><a href="#progress">Progress</a><a href="#vardon">Vardon’s rules</a></nav>
+    <div class="intro">
+      <h1>Twelve weeks to your first round of golf</h1>
+      <label class="start">Week 1 starts <input type="date" id="start"></label>
+    </div>
+    <div id="scorecard"></div>
+    <noscript><p>This page needs JavaScript to run the drills and save your scores.</p></noscript>
+  </div>
+</header>
+<main class="wrap">
+  <section id="week" tabindex="-1" aria-label="Selected week"></section>
+
+  <section id="tools">
+    <h2>Practice tools</h2>
+    <div class="tools">
+      <article class="card" id="tempo">
+        <h3>Tempo trainer</h3>
+        <p>“One” starts the club back, “and” is the top, “two” is the strike.</p>
+        <div class="figure" id="tempoFigure"></div>
+        <div class="beats" aria-hidden="true"><span>one</span><span>and</span><span>two</span></div>
+        <label class="field">Pace <input type="range" id="pace" min="1" max="5" step="1" value="3" aria-valuetext="Medium"></label>
+        <div class="row"><button type="button" class="primary" id="tempoGo">Start</button><label class="check"><input type="checkbox" id="sound" checked> Sound</label></div>
+      </article>
+      <article class="card" id="clock"></article>
+      <article class="card" id="circle"></article>
+      <article class="card" id="home"></article>
+    </div>
+  </section>
+
+  <section id="round"></section>
+
+  <section id="progress">
+    <h2>Progress</h2>
+    <div id="charts"></div>
+    <div class="split">
+      <form class="card" id="sessionForm" novalidate>
+        <h3>Log a session</h3>
+        <div class="fields">
+          <label class="field">What <select name="kind"></select></label>
+          <label class="field">Date <input type="date" name="date" required></label>
+          <label class="field">Minutes <input type="number" name="minutes" min="1" max="600" inputmode="numeric" required></label>
+          <label class="field">Of which short game <input type="number" name="short" min="0" max="600" inputmode="numeric"></label>
+        </div>
+        <label class="field">Notes <input type="text" name="notes" maxlength="200" placeholder="What made your best shot work?"></label>
+        <p class="error" id="sessionError" role="alert"></p>
+        <button type="submit" class="primary">Save session</button>
+      </form>
+      <div class="card" id="log"></div>
+    </div>
+  </section>
+
+  <section id="vardon">
+    <h2>Ten rules from Harry Vardon</h2>
+    <p class="lead">From <cite>The Complete Golfer</cite> (1905), <a href="https://www.gutenberg.org/ebooks/28107">free at Project Gutenberg</a>. Open a rule to see how to practise it.</p>
+    <div id="rules"></div>
+    <p class="note">These are coaching principles, not the Rules of Golf. For those, use the current rules from the <a href="https://www.randa.org/">R&amp;A</a> or <a href="https://www.usga.org/">USGA</a>.</p>
+  </section>
+
+  <section id="data">
+    <h2>Your data</h2>
+    <p class="lead">Everything you log stays in this browser. Download a backup to keep it safe or move it to another device.</p>
+    <div class="row">
+      <button type="button" data-export="backup">Download a backup</button>
+      <label class="button">Restore a backup<input type="file" id="restore" accept="application/json,.json"></label>
+      <button type="button" data-export="sessions">Sessions CSV</button>
+      <button type="button" data-export="drills">Tests CSV</button>
+      <button type="button" data-export="rounds">Rounds CSV</button>
+    </div>
+    <p id="dataStatus" role="status"></p>
+  </section>
+</main>
+<footer class="wrap"><p>Directions assume a right-handed golfer. Mirror them if you play left-handed.</p></footer>
+<div id="toast" role="status"></div>
+<div id="tip" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
