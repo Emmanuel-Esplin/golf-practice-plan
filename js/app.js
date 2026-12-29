@@ -1,4 +1,5 @@
 import * as P from "./plan.js";
+import { tempoFigure, clockFigure, greenFigure } from "./figures.js";
 
 const KEY = "golf-practice-plan";
 const $ = id => document.getElementById(id);
@@ -161,33 +162,10 @@ function testCard(drill) {
       result && !active && h("button.quiet", { type: "button", "data-key": `${drill}-clear`, onclick: () => { state.tests = state.tests.filter(x => x !== result); update(); } }, "Clear")));
 }
 
-// ---------- Swing figure ----------
-// Seen from in front of a right-handed golfer. 0 is the arms hanging at 6 o'clock; the backswing goes to the viewer's left.
-function golfer(label) {
-  const svg = s("svg", { viewBox: "0 0 320 240", role: "img", "aria-label": label });
-  s("rect", { x: -600, y: 206, width: 1520, height: 34, fill: "#8fbf87" }, svg);
-  const face = s("g", {}, svg);
-  const line = { stroke: "#17452f", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" };
-  s("path", { d: "M160 142L144 176L140 206M160 142L176 176L180 206", ...line, "stroke-width": 11 }, svg);
-  s("path", { d: "M160 82V140", ...line, "stroke-width": 24 }, svg);
-  s("circle", { cx: 160, cy: 52, r: 14, fill: "#17452f" }, svg);
-  const ball = s("circle", { cx: 160, cy: 202, r: 4.5, fill: "#fff", stroke: "#15241b" }, svg);
-  const club = s("path", { stroke: "#15241b", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" }, svg);
-  const arms = s("path", { ...line, stroke: "#c93a2a", "stroke-width": 8 }, svg);
-  const point = (x, y, r, deg) => [x - r * Math.sin(deg * Math.PI / 180), y + r * Math.cos(deg * Math.PI / 180)];
-  const pose = deg => {
-    const [hx, hy] = point(160, 84, 56, deg), [cx, cy] = point(hx, hy, 60, deg * 2), [tx, ty] = point(cx, cy, 9, deg * 2 - 80);
-    arms.setAttribute("d", `M146 82L${hx} ${hy}L174 82`);
-    club.setAttribute("d", `M${hx} ${hy}L${cx} ${cy}L${tx} ${ty}`);
-  };
-  pose(0);
-  return { svg, face, ball, pose };
-}
-
 // ---------- Tempo trainer ----------
 {
-  const fig = golfer("A golfer swinging in time with the count"), beats = [...document.querySelectorAll(".beats span")];
-  $("tempoFigure").append(fig.svg);
+  const fig = tempoFigure(), beats = [...document.querySelectorAll(".beats span")];
+  $("tempoFigure").replaceWith(fig.el);
   const PACES = [["Very slow", 1500], ["Slow", 1300], ["Medium", 1100], ["Brisk", 950], ["Fast", 800]];
   let frame = 0, begun = 0, lastBeat = -1, audio = null;
   const beep = hz => {
@@ -196,7 +174,6 @@ function golfer(label) {
     osc.frequency.value = hz; gain.gain.setValueAtTime(.25, t); gain.gain.exponentialRampToValueAtTime(.001, t + .12);
     osc.connect(gain).connect(audio.destination); osc.start(t); osc.stop(t + .13);
   };
-  const ease = x => x * x * (3 - 2 * x);
   const tick = time => {
     // Two thirds of the swing goes back and one third comes down, then a pause to reset.
     const swing = PACES[$("pace").value - 1][1], cycle = swing * 2.6, x = ((time - begun) % cycle) / swing;
@@ -206,15 +183,11 @@ function golfer(label) {
       beats.forEach((b, i) => b.classList.toggle("hit", i === beat));
       if (beat < 3) beep([440, 554, 880][beat]);
     }
-    const down = Math.min(1, (x - 2 / 3) * 3);
-    fig.pose(x < 2 / 3 ? 130 * ease(x * 1.5) : x < 1 ? 130 * (1 - down * down) : x < 1.5 ? -120 * ease((x - 1) * 2) : x < 2.1 ? -120 : -120 * (1 - ease(Math.min(1, (x - 2.1) * 2))));
-    fig.ball.setAttribute("cx", x < 1 ? 160 : x < 1.4 ? 160 + (x - 1) * 450 : x < 2.3 ? 400 : 160);
-    fig.ball.setAttribute("cy", x < 1 || x >= 2.3 ? 202 : 202 - (x - 1) * 260);
+    fig.show(x);
     frame = requestAnimationFrame(tick);
   };
   const stop = () => {
-    cancelAnimationFrame(frame); frame = 0; fig.pose(0);
-    fig.ball.setAttribute("cx", 160); fig.ball.setAttribute("cy", 202);
+    cancelAnimationFrame(frame); frame = 0; fig.show(null);
     beats.forEach(b => b.classList.remove("hit")); $("tempoGo").textContent = "Start";
   };
   $("tempoGo").addEventListener("click", () => {
@@ -229,17 +202,13 @@ function golfer(label) {
 
 // ---------- Swing clock ----------
 let clockAt = "9:00";
+const clockGolfer = clockFigure();
 function renderClock() {
-  const TIMES = { "7:30": 45, "9:00": 90, "10:30": 135 }, fig = golfer(`A golfer with the lead arm swung back to ${clockAt}`);
-  for (const [t, deg] of Object.entries(TIMES)) {
-    const at = r => [160 - r * Math.sin(deg * Math.PI / 180), 84 + r * Math.cos(deg * Math.PI / 180)], [x1, y1] = at(62), [x2, y2] = at(78), [x, y] = at(98), on = t === clockAt;
-    s("line", { x1, y1, x2, y2, stroke: on ? "#c93a2a" : "#526158", "stroke-width": on ? 4 : 2 }, fig.face);
-    s("text", { x, y: y + 5, "text-anchor": "middle", "font-size": 15, "font-weight": on ? 700 : 500, fill: "#15241b" }, fig.face, t);
-  }
-  fig.pose(TIMES[clockAt]);
+  const TIMES = ["7:30", "9:00", "10:30"];
+  clockGolfer.show(clockAt);
   $("clock").replaceChildren(h("h3", {}, "Swing clock"), h("p", {}, "Pick how far back your lead arm goes, hit ten balls, and note the usual distance."),
-    h("div.figure", {}, fig.svg),
-    h("div.seg", { role: "group", "aria-label": "Arm position" }, Object.keys(TIMES).map(t => h("button", { type: "button", "aria-pressed": String(t === clockAt), "data-key": `clock-${t}`, onclick: () => { clockAt = t; renderClock(); document.querySelector(`[data-key="clock-${t}"]`).focus({ preventScroll: true }); } },
+    clockGolfer.el,
+    h("div.seg", { role: "group", "aria-label": "Arm position" }, TIMES.map(t => h("button", { type: "button", "aria-pressed": String(t === clockAt), "data-key": `clock-${t}`, onclick: () => { clockAt = t; renderClock(); document.querySelector(`[data-key="clock-${t}"]`).focus({ preventScroll: true }); } },
       state.clock[t] ? `${t} · ${state.clock[t]} m` : t))),
     h("label.distance", {}, `My ${clockAt} distance`, h("input", { type: "number", min: 1, max: 200, inputmode: "numeric", value: String(state.clock[clockAt] ?? ""), onchange: e => {
       const m = e.target.valueAsNumber;
@@ -252,27 +221,18 @@ function renderClock() {
 
 // ---------- Circle drill ----------
 let ring = { size: 6, holed: 0, tries: 0, won: false };
+const green = greenFigure(6);
 function renderCircle(focus) {
-  const svg = s("svg", { viewBox: "0 0 320 240", role: "img", "aria-label": `${ring.holed} of ${ring.size} putts holed in a row` });
-  s("rect", { x: -600, width: 1520, height: 240, fill: "#a9d39f" }, svg);
-  s("circle", { cx: 160, cy: 120, r: 88, fill: "none", stroke: "#fff", "stroke-width": 1.5, opacity: .7 }, svg);
-  s("circle", { cx: 160, cy: 120, r: 11, fill: "#15241b" }, svg);
-  s("path", { d: "M160 120V52", stroke: "#fff", "stroke-width": 3 }, svg);
-  s("path", { d: "M161 52l30 10-30 10z", fill: "#c93a2a" }, svg);
-  for (let i = 0; i < ring.size; i++) {
-    const a = (i / ring.size) * Math.PI * 2 - Math.PI / 2, x = 160 + 88 * Math.cos(a), y = 120 + 88 * Math.sin(a), done = i < ring.holed;
-    if (i === ring.holed) s("circle", { cx: x, cy: y, r: 15, fill: "none", stroke: "#15241b", "stroke-width": 2 }, svg);
-    s("circle", { cx: x, cy: y, r: 9, fill: done ? "#17452f" : "#fff", stroke: "#17452f", "stroke-width": 1.5 }, svg);
-    if (done) s("path", { d: `M${x - 4} ${y}l3 3 5-6`, fill: "none", stroke: "#fff", "stroke-width": 2 }, svg);
-  }
-  const again = () => { ring = { size: ring.size, holed: 0, tries: 0, won: false }; renderCircle("circle-yes"); };
+  const again = () => { ring = { size: ring.size, holed: 0, tries: 0, won: false }; green.settle(ring.size, 0); renderCircle("circle-yes"); };
   const putt = hit => () => {
+    const before = ring.holed;
     ring.tries++; ring.holed = hit ? ring.holed + 1 : 0; ring.won = ring.holed === ring.size;
+    green.putt(hit, before, ring.holed, ring.size);
     renderCircle(ring.won ? "circle-again" : hit ? "circle-yes" : "circle-no");
   };
   const text = ring.won ? `All ${ring.size} in a row, in ${ring.tries} putts.` : ring.tries ? `${ring.holed} in a row. ${ring.size - ring.holed} to go.` : "A miss sends you back to the first ball.";
   $("circle").replaceChildren(h("h3", {}, "Circle drill"), h("p", {}, "Putt from each ball, 1 metre out. Hole them all in a row to finish."),
-    h("div.figure", {}, svg), h("p", { role: "status" }, text),
+    green.el, h("p", { role: "status" }, text),
     ring.won ? h("div.row", {}, h("button.primary", { type: "button", "data-key": "circle-again", onclick: again }, "Go again"))
       : h("div.row", {}, h("button.primary", { type: "button", "data-key": "circle-yes", onclick: putt(true) }, "Holed"), h("button", { type: "button", "data-key": "circle-no", onclick: putt(false) }, "Missed"),
         h("label.check", {}, "Balls", h("select", { "aria-label": "Balls in the ring", onchange: e => { ring.size = Number(e.target.value); again(); } }, [6, 7, 8].map(n => h("option", { value: String(n), selected: n === ring.size }, String(n)))))));
